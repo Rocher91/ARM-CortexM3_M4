@@ -53,19 +53,659 @@
     </ul>
   </nav> 
 
-  <section id="1X-1">
-    <h2>16.1 Introducción</h2>
-    <p>El arranque (<em>booting</em>) es el proceso de llevar el sistema desde un estado apagado hasta un sistema operativo en ejecución. Es muy importante comprender este proceso para poder solucionar problemas de arranque cuando ocurran y para modificar los estados del sistema llamados <em>runlevels</em> o, en dispositivos con systemd, <em>targets</em>.</p>
+  <section id="capitulo1-1">
+    <h2>1.1 ¿Qué son los procesadores ARM Cortex-M?</h2>
+    <p>Los procesadores ARM Cortex-M son una familia de microcontroladores diseñados por ARM para una amplia gama de aplicaciones embebidas. Se caracterizan por su eficiencia energética, su alto rendimiento en ciertas tareas y su arquitectura de 32 bits.</p>
+</section>
+<hr>
 
-    <p>El proceso de arranque ocurre en cuatro etapas principales, algunas de las cuales pueden ser modificadas por los administradores, mientras que en otras basta con estar al tanto de las acciones que tienen lugar:</p>
+<section id="capitulo1-1-1">
+    <h2>1.1.1 Los procesadores Cortex-M3 y Cortex-M4</h2>
+    <p>El Cortex-M3 y el Cortex-M4 son procesadores diseñados por ARM. El procesador Cortex-M3 fue el primero de la generación de procesadores Cortex, lanzado por ARM en 2005 (productos de silicio lanzados en 2006). El procesador Cortex-M4 fue lanzado en 2010 (productos lanzados también en 2010).</p>
+
+    <p>Los procesadores Cortex-M3 y Cortex-M4 utilizan una arquitectura de 32 bits. Los registros internos en el banco de registros, la ruta de datos y las interfaces de bus tienen todos 32 bits de ancho. La Arquitectura del Conjunto de Instrucciones (ISA) en los procesadores Cortex-M se llama Thumb ISA y se basa en la Tecnología Thumb-2, que soporta una mezcla de instrucciones de 16 y 32 bits.</p>
+
+    <p>Los procesadores Cortex-M3 y Cortex-M4 tienen:</p>
+    <ul>
+      <li>Diseño de pipeline de tres etapas</li>
+      <li>Arquitectura de bus Harvard con espacio de memoria unificado: las instrucciones y los datos usan el mismo espacio de direcciones</li>
+      <li>Direccionamiento de 32 bits, que soporta 4 GB de espacio de memoria</li>
+      <li>Interfaces de bus en chip basadas en la Tecnología ARM AMBA (Advanced Microcontroller Bus Architecture), que permiten operaciones de bus en pipeline para un mayor rendimiento.</li>
+      <li>Un controlador de interrupciones llamado NVIC (Nested Vectored Interrupt Controller) que soporta hasta 240 solicitudes de interrupción y de 8 a 256 niveles de prioridad de interrupción (dependiendo de la implementación real del dispositivo).</li>
+      <li>Soporte para varias características para la implementación de SO (Sistema Operativo) como un temporizador de sistema (system tick timer), puntero de pila en sombra (shadowed stack pointer).</li>
+      <li>Soporte de modo de suspensión y varias características de bajo consumo.</li>
+      <li>Soporte para una MPU (Memory Protection Unit) opcional para proporcionar características de protección de memoria como memoria programable o control de permisos de acceso.</li>
+      <li>Soporte para accesos a datos de bits en dos regiones de memoria específicas usando una característica llamada Bit Band.</li>
+      <li>La opción de ser utilizados en diseños de procesador único o multiprocesador.</li>
+    </ul>
+
+    <p>La ISA utilizada en los procesadores Cortex-M3 y Cortex-M4 proporciona una amplia gama de instrucciones:</p>
+    <ul>
+      <li>Procesamiento general de datos, incluyendo instrucciones de división por hardware.</li>
+      <li>Instrucciones de acceso a memoria que soportan datos de 8, 16, 32 y 64 bits, así como instrucciones para transferir múltiples datos de 32 bits.</li>
+      <li>Instrucciones para procesamiento de campos de bits.</li>
+      <li>Instrucciones de Multiplicación y Acumulación (MAC) y saturación.</li>
+      <li>Instrucciones para saltos, saltos condicionales y llamadas a funciones.</li>
+      <li>Instrucciones para control del sistema, soporte de SO, etc.</li>
+    </ul>
+
+    <p>Además, el procesador Cortex-M4 también soporta:</p>
+    <ul>
+      <li>Operaciones SIMD (Single Instruction Multiple Data)</li>
+      <li>Instrucciones MAC y de multiplicación rápidas adicionales</li>
+      <li>Instrucciones aritméticas de saturación</li>
+      <li>Instrucciones opcionales de punto flotante (precisión simple)<sup>1</sup></li>
+    </ul>
+
+    <p>Tanto los procesadores Cortex-M3 como Cortex-M4 son ampliamente utilizados en productos de microcontroladores modernos, así como en otros diseños de silicio especializados como System on Chips (SoC) y Application Specific Standard Products (ASSP).</p>
+
+    <p>En general, los procesadores ARM Cortex-M se consideran procesadores RISC (Reduced Instruction Set Computing). Algunos podrían argumentar que ciertas características de los procesadores Cortex-M3 y Cortex-M4, como el rico conjunto de instrucciones y los tamaños de instrucción mixtos, están más cerca de los procesadores CISC (Complex Instruction Set Computing). Pero a medida que las tecnologías de procesadores avanzan, los conjuntos de instrucciones de la mayoría de los procesadores RISC también se están volviendo más complejos, tanto que este límite tradicional entre la definición de procesadores RISC y CISC ya no se puede aplicar.</p>
+
+    <p>Existen muchas similitudes entre los procesadores Cortex-M3 y Cortex-M4. La mayoría de las instrucciones están disponibles en ambos procesadores, y los procesadores tienen el mismo modelo de programador para NVIC, MPU, etc. Sin embargo, existen algunas diferencias en sus diseños internos, que permiten al procesador Cortex-M4 ofrecer un mayor rendimiento en aplicaciones DSP y soportar operaciones de punto flotante. Como resultado, algunas de las instrucciones disponibles en ambos procesadores pueden ejecutarse en menos ciclos de reloj en el Cortex-M4.</p>
+
+    <p><sup>1</sup> En muchos documentos técnicos, y en las opciones de línea de comandos para varios compiladores C, se utiliza el nombre Cortex-M4F para el procesador Cortex-M4 con la unidad de punto flotante opcional.</p>
+</section>
+<hr>
+
+<section id="capitulo1-1-2">
+    <h2>1.1.2 La familia de procesadores Cortex-M</h2>
+    <p>Los procesadores Cortex-M3 y Cortex-M4 son dos de los productos de la familia de procesadores ARM Cortex-M. Toda la familia de procesadores Cortex-M se muestra en la Figura 1.1. 
+    </p> 
+    <p>Los procesadores Cortex-M3 y Cortex-M4 se basan en la arquitectura ARMv7-M. Ambos son procesadores de alto rendimiento diseñados para microcontroladores. Debido a que el procesador Cortex-M4 tiene instrucciones SIMD, MAC rápidas y aritméticas de saturación, también puede realizar algunas de las aplicaciones de procesamiento de señales digitales que tradicionalmente se han llevado a cabo mediante un Procesador de Señal Digital (DSP) separado. 
+    </p>
+
+    <p>Los procesadores Cortex-M0, Cortex-M0+ y Cortex-M1 se basan en ARMv6-M, que tiene un conjunto de instrucciones más pequeño. Tanto el Cortex-M0 como el Cortex-M0+ son de un tamaño muy pequeño en términos de recuento de puertas, con solo unas 12K puertas<sup>2</sup> en configuración mínima, y son ideales para productos de microcontroladores de bajo costo. El procesador Cortex-M0+ tiene las optimizaciones de bajo consumo más avanzadas y más características opcionales disponibles. 
+    </p>
+
+    <p>El procesador Cortex-M1 está diseñado específicamente para aplicaciones FPGA. Tiene características de Memoria Acoplada Estrechamente (TCM) que pueden implementarse utilizando memorias dentro de la FPGA, y el diseño permite operaciones de alta frecuencia de reloj en FPGA avanzadas. Por ejemplo, puede funcionar a más de 200 MHz en Altera Stratix III FPGA. 
+    </p>
+
+    <p>Para el procesamiento general de datos y las tareas de control de E/S, los procesadores Cortex-M0 y Cortex-M0+ tienen una excelente eficiencia energética debido al diseño de bajo recuento de puertas. Pero para aplicaciones con requisitos complejos de procesamiento de datos, pueden requerir más instrucciones y ciclos de reloj. En este caso, el procesador Cortex-M3 o Cortex-M4 sería más adecuado, porque las instrucciones adicionales disponibles en estos procesadores permiten que el procesamiento se realice con menos instrucciones en comparación con la arquitectura ARMv6-M. Como resultado, necesitamos diferentes procesadores para diferentes aplicaciones. 
+    </p>
+
+    <p>Cabe señalar que los procesadores Cortex-M no son los únicos procesadores ARM que se utilizan en productos de microcontroladores genéricos. El venerable procesador ARM7 ha tenido mucho éxito en este mercado, con compañías como NXP (anteriormente Philips Semiconductor), Texas Instruments, Atmel, OKI y muchos otros proveedores que ofrecen microcontroladores basados en ARM utilizando procesadores ARM clásicos como ARM7TDMI. También hay una amplia gama de microcontroladores diseñados con procesadores ARM9. El procesador ARM7 es el procesador embebido de 32 bits más utilizado en la historia, con más de 2 mil millones de procesadores producidos cada año en una gran variedad de productos electrónicos, desde teléfonos móviles hasta sistemas automotrices. 
+    </p>
+
+    <p><sup>2</sup> El área de silicio es equivalente a aproximadamente 12000 puertas NAND de 2 entradas.</p>
+    
+    
+    <div align="center">
+    <img src="CH1_a.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+    
+    
+  </section>
+  <hr>
+
+  <section id="capitulo1-1-3">
+    <h2>1.1.3 Diferencias entre un procesador y un microcontrolador</h2>
+    <p>ARM no fabrica microcontroladores. ARM diseña procesadores y varios componentes que los diseñadores de silicio necesitan, y licencia estos diseños a varias empresas de diseño de silicio, incluidos los fabricantes de microcontroladores. Típicamente, llamamos a estos diseños "Propiedad Intelectual" (IP) y el modelo de negocio se denomina licenciamiento de IP.</p>
+
+    <p>En un diseño típico de microcontrolador, el procesador ocupa solo una pequeña parte del área de silicio. Las otras áreas son ocupadas por memorias, lógica de generación y distribución de reloj (por ejemplo, PLL), bus del sistema y periféricos (unidades de hardware como unidades de interfaz de E/S, interfaz de comunicación, temporizadores, ADC, DAC, etc.), como se muestra en la Figura 1.2.</p>
+    
+    <div align="center">
+    <img src="CH1_b.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+    </div>
+    
+
+    <p>Aunque muchos fabricantes de microcontroladores utilizan los procesadores ARM Cortex-M como su elección de CPU, el sistema de memoria, el mapa de memoria, los periféricos y las características de funcionamiento (por ejemplo, la velocidad de reloj y el voltaje) pueden ser completamente diferentes de un producto a otro. Esto permite a los fabricantes de microcontroladores añadir características adicionales a sus productos y diferenciarlos de otros en el mercado.</p>
+
+    <p>Este libro se centra en los procesadores Cortex-M3 y Cortex-M4. Para obtener detalles sobre el diseño completo del sistema de microcontrolador, como los detalles de los periféricos, el mapa de memoria y las asignaciones de pines de E/S, aún necesitarás leer los manuales de referencia proporcionados por el fabricante del microcontrolador.</p>
+</section>
+<hr>
+
+<section id="capitulo1-1-4">
+    <h2>1.1.4 ARM y los fabricantes de microcontroladores</h2>
+    <p>Actualmente, hay más de 15 proveedores de silicio<sup>3</sup> que utilizan procesadores ARM Cortex-M3 o Cortex-M4 en productos de microcontroladores. También hay otras empresas que utilizan Cortex-M3 o Cortex-M4 para diseños SoC, y otras compañías que solo utilizan procesadores Cortex-M0 o Cortex-M0+.</p>
+
+    <p>Después de que una empresa licencia el diseño del procesador Cortex-M, ARM proporciona el código fuente del diseño del procesador en un lenguaje llamado Verilog-HDL (Hardware Description Language). Los ingenieros de diseño de estas empresas añaden entonces sus propios bloques de diseño, como periféricos y memorias, y utilizan varias herramientas EDA para convertir todo el diseño de Verilog-HDL y otras formas en un diseño de chip a nivel de transistores.</p>
+
+    <p>ARM también proporciona otros productos de Propiedad Intelectual (IP), y algunos pueden ser utilizados por estas empresas en sus productos de microcontroladores (ver Figura 1.3). Por ejemplo:</p>
+    <ul>
+      <li>Diseño de las librerías de celdas, como puertas lógicas y memorias (productos ARM Physical IP)</li>
+      <li>Periféricos y componentes de infraestructura AMBA (Cortex-M System Design Kit (CMSDK), productos ARM CoreLink IP)</li>
+      <li>Componentes de depuración adicionales para vincular sistemas de depuración en diseños multiprocesador (productos ARM CoreSight IP)</li>
+    </ul>
+
+    <div align="center">
+    <img src="CH1_c.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+    
+
+    <p>Por ejemplo, ARM ofrece un producto llamado Cortex-M System Design Kit (CMSDK), un kit de diseño para el procesador Cortex-M con componentes de infraestructura AMBA, periféricos de línea base, sistemas de ejemplo y software de ejemplo. Esto permite a los diseñadores de chips comenzar a usar los procesadores Cortex-M rápidamente y reduce el esfuerzo total de desarrollo de chips con IP reutilizable.</p>
+
+    <p>Pero, por supuesto, todavía hay mucho trabajo por hacer para los diseñadores de chips de microcontroladores. Todas estas empresas de microcontroladores están trabajando arduamente para desarrollar mejores periféricos, memorias de menor consumo y añadir sus propias recetas secretas para intentar que sus productos sean mejores que los de la competencia. Además, también necesitan desarrollar software de ejemplo y materiales de soporte para facilitar a los diseñadores de productos embebidos el uso de sus chips.</p>
+
+    <p>En el lado del software, ARM tiene varias plataformas de desarrollo de software como el Keil Microcontroller Development Kit (MDK-ARM) y ARM Development Studio 5 (DS-5). Estas suites de desarrollo de software contienen compiladores, depuradores y simuladores de conjunto de instrucciones. Los diseñadores también pueden usar otras herramientas de desarrollo de software de terceros si lo prefieren. Dado que todos los microcontroladores Cortex-M tienen los mismos núcleos de procesador, los diseñadores de productos embebidos pueden usar la misma suite de desarrollo para una amplia gama de microcontroladores de diferentes proveedores.</p>
+
+    <p><sup>3</sup> Más de 15 proveedores de silicio.</p>
+</section>
+<hr>
+
+<section id="capitulo1-1-5">
+    <h2>1.1.5 Selección de microcontroladores Cortex-M3 y Cortex-M4</h2>
+    <p>En el mercado existe una amplia gama de productos de microcontroladores Cortex-M. Estos van desde microcontroladores de bajo costo y listos para usar hasta sistemas en chip (SoC) multiprocesador de alto rendimiento. Hay muchos factores a considerar al seleccionar un dispositivo microcontrolador para un producto. Por ejemplo:</p>
+    <ul>
+      <li>Periféricos y características de interfaz</li>
+      <li>Requisitos de tamaño de memoria de la aplicación</li>
+      <li>Requisitos de bajo consumo</li>
+      <li>Rendimiento y frecuencia máxima</li>
+      <li>Encapsulado del chip</li>
+      <li>Condiciones de funcionamiento (voltaje, temperatura, interferencia electromagnética)</li>
+      <li>Costo y disponibilidad</li>
+      <li>Soporte de herramientas de desarrollo de software y kits de desarrollo</li>
+      <li>Capacidad de actualización futura</li>
+      <li>Paquetes de firmware y seguridad del firmware</li>
+      <li>Disponibilidad de notas de aplicación, ejemplos de diseño y soporte</li>
+    </ul>
+
+    <p>No existen reglas de oro sobre cómo seleccionar el mejor microcontrolador. Todos los factores dependen de tus aplicaciones objetivo, así como de la situación de tu proyecto. Algunos de los factores, como el costo y la disponibilidad del producto, pueden variar de vez en cuando.</p>
+
+    <p>Al desarrollar proyectos basados en microcontroladores listos para usar, generalmente los proyectos de ejemplo y la documentación de los proveedores de microcontroladores son los mejores puntos de partida. Además, los proveedores de microcontroladores también pueden proporcionar:</p>
+    <ul>
+      <li>Notas de aplicación</li>
+      <li>Kits de desarrollo</li>
+      <li>Diseños de referencia</li>
+    </ul>
+
+    <p>También puedes encontrar ejemplos adicionales de proveedores de herramientas y de varios sitios web en Internet.</p>
+
+    <p>Al diseñar una Placa de Circuito Impreso (PCB) para los microcontroladores Cortex-M o cualquier otro microcontrolador basado en ARM, es mejor sacar la interfaz de depuración con un diseño de conector estandarizado como se documenta en el Apéndice H. Esto facilita mucho la depuración.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2">
+    <h2>1.2 Ventajas de los procesadores Cortex-M</h2>
+    <p>Los procesadores ARM Cortex-M tienen muchas ventajas técnicas y no técnicas en comparación con otras arquitecturas.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-1">
+    <h2>1.2.1 Bajo consumo</h2>
+    <p>En comparación con otros diseños de procesadores de 32 bits, los procesadores Cortex-M son relativamente pequeños. Los diseños de los procesadores Cortex-M también están optimizados para un bajo consumo de energía. Actualmente, muchos microcontroladores Cortex-M tienen un consumo de energía inferior a 200 mA/MHz, y algunos de ellos incluso por debajo de 100 mA/MHz. Además, los procesadores Cortex-M también incluyen soporte para funciones de modo de suspensión y pueden utilizarse con diversas tecnologías avanzadas de diseño de ultra bajo consumo. Todo esto permite que los procesadores Cortex-M se utilicen en varios productos de microcontroladores de ultra bajo consumo.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-2">
+    <h2>1.2.2 Rendimiento</h2>
+    <p>Los procesadores Cortex-M3 y Cortex-M4 pueden ofrecer más de 3 CoreMark/MHz y 1.25 DMIPS/MHz (basado en el benchmark Dhrystone 2.1). Esto permite a los microcontroladores Cortex-M3 y Cortex-M4 manejar muchas aplicaciones complejas y exigentes. Alternativamente, puedes ejecutar la aplicación con una velocidad de reloj mucho más lenta para reducir el consumo de energía.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-3">
+    <h2>1.2.3 Eficiencia energética</h2>
+    <p>Combinando características de bajo consumo y alto rendimiento, los procesadores Cortex-M3 y Cortex-M4 tienen una excelente eficiencia energética. Esto significa que puedes realizar una gran cantidad de procesamiento con un suministro limitado de energía. O puedes realizar las tareas más rápido y permitir que el sistema permanezca en modo de suspensión durante más tiempo, lo que prolonga la vida útil de la batería en productos portátiles.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-4">
+    <h2>1.2.4 Densidad de código</h2>
+    <p>La ISA Thumb proporciona una excelente densidad de código. Esto significa que para lograr las mismas tareas, necesitas un tamaño de programa más pequeño. Como resultado, puedes reducir el costo y el consumo de energía utilizando un microcontrolador con un tamaño de memoria flash más pequeño, y los fabricantes de chips pueden producir chips de microcontrolador con encapsulados más pequeños.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-5">
+    <h2>1.2.5 Interrupciones</h2>
+    <p>Los procesadores Cortex-M3 y Cortex-M4 tienen un diseño de controlador de interrupciones configurable, que puede soportar hasta 240 interrupciones vectorizadas y múltiples niveles de prioridades de interrupción (de 8 a 256 niveles). El anidamiento de interrupciones se maneja automáticamente por hardware, y la latencia de interrupción es de solo 12 ciclos de reloj para sistemas con memoria de estado de espera cero. La capacidad de procesamiento de interrupciones hace que los procesadores Cortex-M sean adecuados para muchas aplicaciones de control en tiempo real.<sup>4</sup></p>
+    <p><sup>4</sup> Siempre hay un gran debate sobre si podemos tener un sistema "en tiempo real" utilizando procesadores generales. Por definición, "tiempo real" significa que el sistema puede obtener una respuesta dentro de un período garantizado. En cualquier sistema basado en procesador, es posible que no se pueda obtener esta respuesta debido a la elección del sistema operativo, la latencia de interrupción o la latencia de memoria, así como si la CPU está ejecutando una interrupción de mayor prioridad.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-6">
+    <h2>1.2.6 Facilidad de uso, compatible con C</h2>
+    <p>Los procesadores Cortex-M son muy fáciles de usar. De hecho, son más fáciles que muchos procesadores de 8 bits porque los procesadores Cortex-M tienen un mapa de memoria simple y lineal, y no hay restricciones arquitectónicas especiales, que a menudo se encuentran en microcontroladores de 8 bits (por ejemplo, banca de memoria, niveles de pila limitados, código no reentrante, etc.). Puedes programar casi todo en C, incluidos los manejadores de interrupciones.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-7">
+    <h2>1.2.7 Escalabilidad</h2>
+    <p>La familia de procesadores Cortex-M permite escalar fácilmente los diseños desde microcontroladores simples y de bajo costo que cuestan menos de un dólar hasta microcontroladores de gama alta que funcionan a 200 MHz o más. También puedes encontrar microcontroladores Cortex-M con diseños multiprocesador. Con todo esto, debido a la consistencia de la arquitectura del procesador, solo necesitas una cadena de herramientas y puedes reutilizar tu software fácilmente.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-8">
+    <h2>1.2.8 Características de depuración</h2>
+    <p>Los procesadores Cortex-M incluyen muchas características de depuración que te permiten analizar problemas de diseño fácilmente. Además de las características de diseño estándar, que se pueden encontrar en la mayoría de los microcontroladores como la detención y el paso único, también puedes generar un rastreo para capturar el flujo del programa, los cambios de datos, la información de perfilado, etc. En diseños de múltiples procesadores, el sistema de depuración de cada procesador Cortex-M se puede vincular para compartir conexiones de depuración.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-9">
+    <h2>1.2.9 Soporte de SO</h2>
+    <p>Los procesadores Cortex-M están diseñados pensando en las aplicaciones de SO. Varias características están disponibles para facilitar la implementación del SO y hacer que las operaciones del SO sean más eficientes. Actualmente, hay más de 30 SO embebidos disponibles para procesadores Cortex-M.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-10">
+    <h2>1.2.10 Características versátiles del sistema</h2>
+    <p>Los procesadores Cortex-M3 y Cortex-M4 soportan una serie de características del sistema, como el rango de memoria direccionable por bits (característica de bit band) y la MPU (Unidad de Protección de Memoria).</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-11">
+    <h2>1.2.11 Portabilidad y reutilización de software</h2>
+    <p>Dado que la arquitectura es muy compatible con C, puedes programar casi todo en C ANSI estándar. Una de las iniciativas de ARM llamada CMSIS (Cortex Microcontroller Software Interface Standard) facilita aún más la programación para productos basados en procesadores Cortex-M al proporcionar archivos de cabecera estándar y una API para funciones estándar del procesador Cortex-M. Esto permite una mejor reutilización de software y también facilita la portabilidad del código de aplicación.</p>
+</section>
+<hr>
+
+<section id="capitulo1-2-12">
+    <h2>1.2.12 Opciones (dispositivos, herramientas, SO, etc.)</h2>
+    <p>Una de las mejores cosas de usar microcontroladores Cortex-M es la cantidad de opciones disponibles. Además de los miles de dispositivos microcontroladores disponibles, también tienes una amplia gama de opciones en herramientas de desarrollo/depuración de software, SO embebidos, middleware, etc.</p>
+</section>
+<hr>
+
+<section id="capitulo1-3">
+    <h2>1.3 Aplicaciones de los procesadores ARM Cortex-M</h2>
+    <p>Con su amplia gama de potentes características, los procesadores ARM Cortex-M3 y Cortex-M4 son ideales para una gran variedad de aplicaciones:</p>
+
+    <h3>Microcontroladores:</h3>
+    <p>La familia de procesadores Cortex-M es idealmente adecuada para productos microcontroladores. Esto incluye microcontroladores de bajo costo con tamaños de memoria pequeños y microcontroladores de alto rendimiento con altas velocidades de operación. Estos microcontroladores pueden utilizarse en productos de consumo, desde juguetes hasta electrodomésticos, o incluso productos especializados para Tecnologías de la Información (TI), sistemas industriales o incluso médicos.</p>
+
+    <h3>Automoción:</h3>
+    <p>Otra aplicación para los procesadores Cortex-M3 y Cortex-M4 es en la industria automotriz. Dado que estos procesadores ofrecen un gran rendimiento, una muy alta eficiencia energética y una baja latencia de interrupción, son ideales para muchos sistemas de control en tiempo real. Además, la flexibilidad del diseño del procesador (por ejemplo, soporta hasta 240 fuentes de interrupción, MPU opcional) lo hace ideal para ASSP (Application Specific Standard Products) altamente integrados para la industria automotriz. La característica MPU también proporciona una robusta protección de memoria, que se requiere en algunas de estas aplicaciones.</p>
+
+    <h3>Comunicaciones de datos:</h3>
+    <p>El bajo consumo y la alta eficiencia del procesador, junto con las instrucciones en Thumb-2 para la manipulación de campos de bits, hacen que los procesadores Cortex-M3 y Cortex-M4 sean ideales para muchas aplicaciones de comunicación, como Bluetooth y ZigBee.</p>
+
+    <h3>Control industrial:</h3>
+    <p>En las aplicaciones de control industrial, la simplicidad, la respuesta rápida y la fiabilidad son factores clave. De nuevo, las características de soporte de interrupciones en los procesadores Cortex-M3 y Cortex-M4, incluyendo su comportamiento determinista, el manejo automático de interrupciones anidadas, la MPU y el manejo mejorado de fallos, los convierten en fuertes candidatos en esta área.</p>
+
+    <h3>Productos de consumo:</h3>
+    <p>En muchos productos de consumo, se utiliza un microprocesador de alto rendimiento (o varios). Los procesadores Cortex-M3 y Cortex-M4, al ser pequeños, son altamente eficientes y de bajo consumo, y al mismo tiempo proporcionan el rendimiento necesario para manejar GUIs complejas en paneles LCD y varios protocolos de comunicación.</p>
+
+    <h3>Sistemas en chip (SoC):</h3>
+    <p>En algunos diseños de procesadores de aplicaciones de gama alta, los procesadores Cortex-M se utilizan en varios subsistemas como motores de procesamiento de audio, sistemas de gestión de energía, reemplazo de FSM (Máquina de Estados Finitos), descarga de tareas de control de E/S, etc.</p>
+
+    <h3>Diseños de señal mixta:</h3>
+    <p>En el mundo del diseño de circuitos integrados, los diseños digitales y analógicos están convergiendo. Mientras que los microcontroladores contienen cada vez más componentes analógicos (por ejemplo, ADC, DAC), algunos circuitos integrados analógicos como sensores, PMIC (Power Management IC) y MEMS (Microelectromechanical Systems) ahora también incluyen procesadores para proporcionar inteligencia adicional. La capacidad de bajo consumo y las características de bajo recuento de puertas de los procesadores Cortex-M hacen posible su integración en diseños de circuitos integrados de señal mixta.</p>
+
+    <p>Ya existen muchos productos basados en procesadores Cortex-M3 y Cortex-M4 en el mercado<sup>5</sup>, incluidos microcontroladores de gama baja a menos de 0.5 dólares estadounidenses, lo que hace que el costo de los microcontroladores ARM sea comparable o inferior al de muchos microcontroladores de 8 bits.</p>
+    <p><sup>5</sup> Más de 2 mil millones de productos basados en procesadores ARM se envían cada año.</p>
+</section>
+<hr>
+
+<section id="capitulo1-4">
+    <h2>1.4 Recursos para usar procesadores ARM y microcontroladores ARM</h2>
+    <p>Los procesadores ARM Cortex-M tienen muchas ventajas técnicas y no técnicas en comparación con otras arquitecturas.</p>
+</section>
+<hr>
+
+<section id="capitulo1-4-1">
+    <h2>1.4.1 Qué puedes encontrar en el sitio web de ARM</h2>
+    <p>Aunque ARM no fabrica ni vende microcontroladores Cortex-M3 o Cortex-M4, hay una amplia gama de documentación útil en el sitio web de ARM. La sección de documentación del sitio web de ARM (llamada Infocenter, <a href="http://infocenter.arm.com/" target="_blank">http://infocenter.arm.com/</a>) contiene varias especificaciones, notas de aplicación, artículos de conocimiento, etc. La siguiente lista (equivalente a la Tabla 1.1) enumera algunos de los documentos de referencia que contienen detalles de los procesadores Cortex-M3 y Cortex-M4.</p>
 
     <ul>
-      <li><strong>Etapa de firmware</strong></li>
-      <li><strong>Gestor de arranque (Bootloader)</strong></li>
-      <li><strong>Etapa del kernel</strong></li>
-      <li><strong>Etapa Init</strong></li>
+        <li><strong>Referencia 1: ARMv7-M Architecture Reference Manual</strong>
+            <p>Esta es la especificación de la arquitectura en la que se basan los procesadores Cortex-M3 y Cortex-M. Contiene información detallada sobre el conjunto de instrucciones, comportamientos definidos por la arquitectura, etc. Este documento se puede acceder a través del sitio web de ARM después de un simple proceso de registro.</p>
+        </li>
+        <li><strong>Referencia 2: Cortex-M3 Devices Generic User Guide</strong>
+            <p>Esta es una guía de usuario escrita para desarrolladores de software que utilizan el procesador Cortex-M3. Proporciona información sobre el modelo de programador, detalles sobre el uso de periféricos centrales como NVIC e información general sobre el conjunto de instrucciones.</p>
+        </li>
+        <li><strong>Referencia 3: Cortex-M4 Devices Generic User Guide</strong>
+            <p>Esta es una guía de usuario escrita para desarrolladores de software que utilizan el procesador Cortex-M4. Proporciona información sobre el modelo de programador, detalles sobre el uso de periféricos centrales como NVIC e información general sobre el conjunto de instrucciones.</p>
+        </li>
+        <li><strong>Referencia 4: Cortex-M3 Technical Reference Manual</strong>
+            <p>Esta es una especificación del producto procesador Cortex-M3. Contiene información específica de implementación, como la temporización de instrucciones y parte de la información de la interfaz (para diseñadores de silicio).</p>
+        </li>
+        <li><strong>Referencia 5: Cortex-M4 Technical Reference Manual</strong>
+            <p>Esta es una especificación del producto procesador Cortex-M3. Contiene información específica de implementación, como la temporización de instrucciones y parte de la información de la interfaz (para diseñadores de silicio).</p>
+        </li>
+        <li><strong>Referencia 13: Procedure Call Standard for the ARM Architecture</strong>
+            <p>Este documento especifica cómo debe funcionar el código de software en las llamadas a procedimientos. Esta información a menudo es necesaria para proyectos de software con lenguajes de ensamblador y C mixtos.</p>
+        </li>
     </ul>
-  </section>
+
+    <p>La siguiente lista (equivalente a la Tabla 1.2) enumera algunas de las Notas de Aplicación que pueden ser útiles para los desarrolladores de software de microcontroladores.</p>
+    <ul>
+        <li><strong>Referencia 10: AN179 – Cortex-M3 Embedded Software Development</strong></li>
+        <li><strong>Referencia 17: AN210 – Running FreeRTOS on the Keil MCBSTM32 Board with RVMDK Evaluation Tools</strong></li>
+        <li><strong>Referencia 18: AN234 – Migrating from PIC Microcontrollers to Cortex-M3</strong></li>
+        <li><strong>Referencia 19: AN237 – Migrating from 8051 to Cortex Microcontrollers</strong></li>
+        <li><strong>Referencia 11: AN298 – Cortex-M4 Lazy Stacking and Context Switching</strong></li>
+        <li><strong>ARM Cortex-M Programming Guide to Memory Barrier Instructions (sin referencia numérica específica en el texto)</strong></li>
+    </ul>
+
+    <p>En el Infocenter también puedes encontrar manuales para productos de software de ARM, como el compilador y enlazador de C, incluyendo productos Keil.</p>
+
+    <p>Para los lectores interesados en los detalles de la integración de procesadores Cortex-M en diseños System-on-Chip o FPGA, la información que se presenta a continuación (equivalente a la Tabla 1.3) podría ser útil.</p>
+    <ul>
+        <li><strong>Referencia 14: AMBA 3 AHB-Lite Protocol Specification</strong>
+            <p>Esta es la especificación del protocolo AHB (Advanced High-performance Bus) Lite, un protocolo de bus en chip utilizado en las interfaces de bus de los procesadores Cortex-M. AMBA (Advanced Microcontroller Bus Architecture) es una colección de protocolos de bus en chip desarrollados por ARM y es utilizada por muchas empresas de diseño de circuitos integrados.</p>
+        </li>
+        <li><strong>Referencia 15: AMBA 3 APB Protocol Specification</strong>
+            <p>Esta es la especificación del protocolo APB (Advanced Peripheral Bus) Lite, un protocolo de bus en chip utilizado para conectar periféricos al sistema de bus interno y para conectar componentes de depuración a los procesadores Cortex-M. APB es parte de la especificación AMBA.</p>
+        </li>
+        <li><strong>Referencia 17: CoreSight Technology System Design Guide</strong>
+            <p>Una guía introductoria para diseñadores de silicio/FPGA que desean comprender los fundamentos de la Arquitectura de Depuración CoreSight. El sistema de depuración para los procesadores Cortex-M se basa en la Arquitectura de Depuración CoreSight.</p>
+        </li>
+    </ul>
+
+    <p>Finalmente, la siguiente lista (equivalente a la Tabla 1.4) muestra algunas Notas de Aplicación de Keil que pueden ser útiles para los desarrolladores de software de microcontroladores.</p>
+    <ul>
+        <li><strong>Referencia 20: Keil Application Note 202 – MDK-ARM Compiler Optimizations</strong></li>
+        <li><strong>Referencia 21: Keil Application Note 209 – Using Cortex-M3 and Cortex-M4 Fault Exceptions</strong></li>
+        <li><strong>Referencia 22: Keil Application Note 221 – Using CMSIS-DSP Algorithms with RTX</strong></li>
+    </ul>
+
+    <p><sup>5</sup> A finales del tercer trimestre de 2012, el envío acumulado de procesadores Cortex-M3 y Cortex-M4 fue de 2.500 millones de unidades.</p>
+</section>
+<hr>
+
+<section id="capitulo1-4-2">
+    <h2>1.4.2 Documentación de los fabricantes de microcontroladores</h2>
+    <p>La documentación y los recursos de los fabricantes de microcontroladores son esenciales en el desarrollo de software embebido. Típicamente puedes encontrar:</p>
+    <ul>
+      <li><strong>Manual de referencia para el chip microcontrolador.</strong> Este proporciona el modelo de programador de los periféricos, los mapas de memoria y otra información necesaria para el desarrollo de software.</li>
+      <li><strong>Hoja de datos del microcontrolador que utilizas.</strong> Esta contiene la información sobre el encapsulado, el diseño de pines, las condiciones de operación (por ejemplo, temperatura), las características de voltaje y corriente, y otra información que puedas necesitar al diseñar la PCB.</li>
+      <li><strong>Notas de aplicación.</strong> Estas contienen ejemplos de uso de los periféricos o características de los microcontroladores, o información sobre cómo manejar tareas específicas (por ejemplo, programación de flash).</li>
+    </ul>
+    <p>También podrías encontrar recursos adicionales en kits de desarrollo y bibliotecas de firmware adicionales.</p>
+</section>
+<hr>
+
+  <section id="capitulo1-4-3">
+    <h2>1.4.3 Documentación de los proveedores de herramientas</h2>
+    <p>Muy a menudo, los proveedores de herramientas de desarrollo de software también proporcionan mucha información útil. Además de los manuales de la cadena de herramientas (por ejemplo, compilador, enlazador), también puedes encontrar notas de aplicación. Por ejemplo, en el sitio web de Keil (<a href="http://www.keil.com/appnotes/list/arm.h" target="_blank">http://www.keil.com/appnotes/list/arm.h</a>), puedes encontrar varios tutoriales sobre cómo usar Keil MDK-ARM con kits de desarrollo Cortex-M, así como algunas notas de aplicación que cubren información general de programación. La siguiente lista (equivalente a la Tabla 1.4 mencionada anteriormente) detalla varias notas de aplicación en el sitio web de Keil que son particularmente útiles para el desarrollo de aplicaciones en los procesadores Cortex-M.</p>
+    <ul>
+        <li><strong>Referencia 20: Keil Application Note 202 – MDK-ARM Compiler Optimizations</strong></li>
+        <li><strong>Referencia 21: Keil Application Note 209 – Using Cortex-M3 and Cortex-M4 Fault Exceptions</strong></li>
+        <li><strong>Referencia 22: Keil Application Note 221 – Using CMSIS-DSP Algorithms with RTX</strong></li>
+    </ul>
+</section>
+<hr>
+
+<section id="capitulo1-4-4">
+    <h2>1.4.4 Otros recursos</h2>
+    <p>En el sitio web de ARM hay muchos otros documentos útiles. Por ejemplo, en el Infocenter puedes encontrar una tarjeta de referencia rápida del conjunto de instrucciones ARM y Thumb-2 (referencia 25). Aunque esta tarjeta de referencia rápida no es específica del conjunto de instrucciones para el procesador Cortex-M, aún puede ser una referencia práctica para la mayoría de las instrucciones.</p>
+
+    <p>Hay muchos proveedores de software que ofrecen productos de software como RTOS para procesadores Cortex-M. A menudo, estas empresas también proporcionan documentación útil en sus sitios web que muestra cómo usar sus productos, así como pautas generales de diseño.</p>
+
+    <p>En sitios web de redes sociales como YouTube, también puedes encontrar varios tutoriales sobre el uso de productos basados en Cortex-M, como una introducción a productos de microcontroladores y herramientas de software. 
+    </p>
+
+    <p>Existen varios foros de discusión en línea disponibles que se centran en las tecnologías ARM. Por ejemplo, el sitio web de ARM tiene un foro (<a href="http://forums.arm.com" target="_blank">http://forums.arm.com</a>), y los proveedores de herramientas y los fabricantes de microcontroladores también pueden tener sus propios foros en línea. Además, algunos sitios web de redes sociales también tienen un grupo centrado en ARM; por ejemplo, LinkedIn tiene un Grupo Basado en ARM.<sup>6</sup></p>
+
+    <p>Ya existen varios libros disponibles sobre los procesadores Cortex-M. Además de este libro y "The Definitive Guide to the ARM Cortex-M0", Hitex también tiene un libro gratuito en línea sobre el STM32<sup>7</sup>, y también puedes encontrar un buen número de otros libros disponibles en varias tiendas en línea.</p>
+
+    <p>No olvides que el distribuidor que te proporciona los chips microcontroladores también puede ser una fuente útil de información.</p>
+
+    <p><sup>6</sup> Grupo basado en ARM en LinkedIn</p>
+    <p><sup>7</sup> La guía de Hitex para el microcontrolador STM32 está disponible en <a href="http://www.hitex.com/index.php?id=download-the-definitive-guide-to-the-stm32&L=1" target="_blank">http://www.hitex.com/index.php?id=download-the-definitive-guide-to-the-stm32&L=1</a>.</p>
+</section>
+<hr>
+
+<section id="capitulo1-5">
+    <h2>1.5 Antecedentes e historia</h2>
+    <p>A lo largo de los años, ARM ha diseñado muchos procesadores, y muchas características de los procesadores Cortex-M3 y Cortex-M4 se basan en tecnologías exitosas que han evolucionado a partir de algunos de los procesadores diseñados en el pasado. Para ayudarte a comprender las variaciones de los procesadores ARM y las versiones de arquitectura, veamos un poco de la historia de ARM.</p>
+</section>
+<hr>
+
+<section id="capitulo1-5-1">
+    <h2>1.5.1 Breve historia de ARM</h2>
+    <p>ARM se formó en 1990 como Advanced RISC Machines Ltd., una empresa conjunta entre Apple Computers, Acorn Computer Group y VLSI Technology.</p>
+
+    <p>En 1991, ARM introdujo la familia de procesadores ARM6 (utilizados en Apple Newton, ver Figura 1.4), y VLSI se convirtió en el licenciatario inicial. Posteriormente, otras empresas, incluidas Texas Instruments, NEC, Sharp y ST Microelectronics, licenciaron los diseños de procesadores ARM, extendiendo las aplicaciones de los procesadores ARM a teléfonos móviles, discos duros de computadoras, asistentes digitales personales (PDA), sistemas de entretenimiento doméstico y muchos otros productos de consumo.</p>
+
+    <div align="center">
+    <img src="CH1_d.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+
+    <p>Hoy en día, los socios de ARM envían más de 5 mil millones de chips con procesadores ARM cada año (7.9 mil millones en 2011<sup>8</sup>). A diferencia de muchas empresas de semiconductores, ARM no fabrica procesadores ni vende los chips directamente. En cambio, ARM licencia los diseños de procesadores a socios comerciales, incluyendo a la mayoría de las principales empresas de semiconductores del mundo. Basándose en los diseños de procesadores ARM de bajo costo y eficiencia energética, estos socios crean sus procesadores, microcontroladores y soluciones de sistema en chip. Este modelo de negocio se denomina comúnmente licenciamiento de IP.</p>
+
+    <p>Además de los diseños de procesadores, ARM también licencia IP a nivel de sistema, como periféricos y controladores de memoria. Para apoyar a los clientes que utilizan productos ARM, ARM ha desarrollado una sólida base de herramientas de desarrollo, hardware y productos de software para permitir a los socios desarrollar sus propios productos, y para permitir a los desarrolladores de software desarrollar software para plataformas ARM.</p>
+    <p><sup>8</sup> Datos de la presentación de ARM Holdings e H1Q2 2012</p>
+</section>
+<hr>
+
+<section id="capitulo1-5-2">
+    <h2>1.5.2 Evolución del procesador ARM</h2>
+    <p>Antes del lanzamiento del procesador Cortex-M3, ya existían bastantes procesadores ARM diferentes, y algunos de ellos ya se utilizaban en microcontroladores. Uno de los productos de procesadores más exitosos de ARM es el procesador ARM7TDMI, que se utiliza en muchos microcontroladores de 32 bits en todo el mundo. A diferencia de los procesadores tradicionales de 32 bits, el ARM7TDMI soporta dos conjuntos de instrucciones: uno llamado conjunto de instrucciones ARM con instrucciones de 32 bits, y otro conjunto de instrucciones de 16 bits llamado Thumb. Al permitir que ambos conjuntos de instrucciones se utilicen en el procesador, la densidad del código aumenta en gran medida, reduciendo así la huella de memoria del código de aplicación. Al mismo tiempo, las tareas críticas aún pueden ejecutarse a buena velocidad. Esto permite que los procesadores ARM se utilicen en muchos dispositivos portátiles, que requieren bajo consumo y poca memoria. Como resultado, los procesadores ARM son la primera opción para dispositivos móviles como los teléfonos móviles.</p>
+
+    <p>Desde entonces, ARM ha continuado desarrollando nuevos procesadores para satisfacer las necesidades de diferentes aplicaciones. Por ejemplo, la familia de procesadores ARM9 se utiliza en un gran número de microcontroladores de alto rendimiento y la familia de procesadores ARM11 se utiliza en un gran número de teléfonos móviles.</p>
+
+    <p>Tras la introducción de la familia ARM11, se decidió que muchas de las nuevas tecnologías, como el conjunto de instrucciones Thumb-2 optimizado, eran igualmente aplicables a los mercados de menor costo de los microcontroladores y los componentes automotrices. También se decidió que, aunque la arquitectura debía ser consistente desde el MCU más bajo hasta el procesador de aplicaciones de mayor rendimiento, era necesario ofrecer arquitecturas de procesadores que se adaptaran mejor a las aplicaciones, permitiendo procesadores muy deterministas y de bajo recuento de puertas para mercados sensibles al costo, y procesadores ricos en características y de alto rendimiento para aplicaciones de gama alta.</p>
+
+    <p>En los últimos años, ARM ha ampliado su cartera de productos diversificando su desarrollo de CPU, lo que resultó en el nuevo nombre de familia de procesadores "Cortex". En esta gama de procesadores Cortex, los procesadores se dividen en tres perfiles (Figura 1.5):</p>
+    <ul>
+      <li>El perfil A está diseñado para plataformas de aplicaciones abiertas de alto rendimiento.</li>
+      <li>El perfil R está diseñado para sistemas embebidos de gama alta en los que se necesita rendimiento en tiempo real.</li>
+      <li>El perfil M está diseñado para sistemas tipo microcontrolador profundamente embebidos.</li>
+    </ul>
+
+    <div align="center">
+    <img src="CH1_e.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+
+
+    <p>Veamos estos perfiles con un poco más de detalle.</p>
+    <h3>Cortex-A:</h3>
+    <p>Procesadores de aplicaciones diseñados para manejar aplicaciones complejas como sistemas operativos embebidos de alta gama (SO) (por ejemplo, iOS, Android, Linux y Windows). Estas aplicaciones requieren la mayor potencia de procesamiento, soporte de sistema de memoria virtual con unidades de gestión de memoria (MMU) y, opcionalmente, soporte Java mejorado y un entorno de ejecución de programas seguro. Ejemplos de productos incluyen teléfonos inteligentes de gama alta, tabletas, televisores e incluso servidores de computación.</p>
+
+    <h3>Cortex-R:</h3>
+    <p>Procesadores de tiempo real y alto rendimiento dirigidos principalmente a la gama más alta del mercado de tiempo real; estas son aplicaciones, como controladores de disco duro, controladores de banda base para comunicaciones móviles y sistemas automotrices, en las que la alta potencia de procesamiento y la alta fiabilidad son esenciales y para las que la baja latencia y el determinismo son importantes.</p>
+
+    <h3>Cortex-M:</h3>
+    <p>Microcontroladores y diseño de señal mixta, donde los criterios como el bajo costo, bajo consumo, eficiencia energética y baja latencia de interrupción son importantes. Al mismo tiempo, el diseño del procesador debe ser fácil de usar y capaz de proporcionar un comportamiento determinista, como se requiere en muchos sistemas de control en tiempo real.</p>
+
+    <p>Al crear esta partición de la gama de productos, se abordan los requisitos de cada segmento de marketing, permitiendo que la arquitectura ARM llegue a aún más aplicaciones que antes.</p>
+
+    <p>Las familias de procesadores Cortex son los primeros productos desarrollados en la arquitectura ARM v7, y el procesador Cortex-M3 se basa en un perfil de ARMv7, llamado ARMv7-M, una especificación de arquitectura para productos microcontroladores.</p>
+</section>
+<hr>
+
+<section id="capitulo1-5-3">
+    <h2>1.5.3 Versiones de arquitectura y Thumb ISA</h2>
+    <p>ARM desarrolla nuevos procesadores, y de vez en cuando se añaden nuevas instrucciones y características arquitectónicas (Figura 1.6). Como resultado, existen diferentes versiones de la arquitectura. Por ejemplo, el exitoso ARM7TDMI se basa en la versión de arquitectura ARMv4T (la "T" significa soporte de instrucciones Thumb). Ten en cuenta que los números de versión de la arquitectura son independientes de los nombres de los procesadores.</p>
+
+    <div align="center">
+    <img src="CH1_f.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+
+    <p>La arquitectura ARMv5TE se introdujo con las familias de procesadores ARM9E, incluyendo los procesadores ARM926E-S y ARM946E-S. Esta arquitectura añadió instrucciones de Procesamiento de Señal Digital (DSP) "Mejoradas" para aplicaciones multimedia. Con la llegada de la familia de procesadores ARM11, la arquitectura se extendió a ARMv6. Las nuevas características de esta arquitectura incluyeron características del sistema de memoria e instrucciones SIMD (Single Instruction Multiple Data). Los procesadores basados en la arquitectura ARMv6 incluyen el ARM1136J(F)-S, el ARM1156T2(F)-S y el ARM1176JZ(F)-S.</p>
+
+    <p>Para abordar las diferentes necesidades de una amplia gama de áreas de aplicación, la versión 7 de la arquitectura se divide en tres perfiles (Figura 1.7):</p>
+    <ul>
+      <li>Procesadores Cortex-A: Arquitectura ARMv7-A</li>
+      <li>Procesadores Cortex-R: Arquitectura ARMv7-R</li>
+      <li>Procesadores Cortex-M: Arquitecturas ARMv7-M y ARMv6-M</li>
+    </ul>
+
+    <div align="center">
+    <img src="CH1_g.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+
+
+    <p>Tras el éxito del procesador Cortex-M3, también se creó un perfil de arquitectura adicional llamado arquitectura ARMv6-M, para abordar las necesidades de diseños de ultra bajo consumo. Utiliza el mismo modelo de programador y métodos de manejo de excepciones que ARMv7-M (es decir, NVIC), pero utiliza principalmente solo instrucciones Thumb de ARMv6 para reducir la complejidad del diseño. Los procesadores Cortex-M0, Cortex-M0+ y Cortex-M1 se basan en la arquitectura ARMv6-M.</p>
+
+    <p>Los procesadores Cortex-M3 y Cortex-M4 se basan en ARMv7-M, una especificación de arquitectura para productos microcontroladores. Ten en cuenta que las características DSP mejoradas en el procesador Cortex-M4 a menudo se referencian como ARMv7E-M, donde la "E" hace referencia a las instrucciones DSP "Mejoradas", como en ARMv5TE. Los detalles de la arquitectura están documentados en el Manual de Referencia de Arquitectura ARMv7-M (referencia 1). La documentación de la arquitectura contiene las siguientes áreas clave:</p>
+    <ul>
+      <li>Modelo de programador</li>
+      <li>Conjunto de instrucciones</li>
+      <li>Modelo de memoria</li>
+      <li>Arquitectura de depuración</li>
+    </ul>
+
+    <p>La información específica del procesador, como los detalles de la interfaz y la temporización de las instrucciones, se documenta en el Manual de Referencia Técnico (TRM) específico del producto y otros manuales de ARM.</p>
+
+    <p>En la Figura 1.7 podemos ver que los procesadores Cortex-M0, Cortex-M0+ y Cortex-M1 se basan en ARMv6-M. La arquitectura ARMv6-M es muy similar a ARMv7-M en muchos aspectos, como su manejo de interrupciones, la tecnología Thumb-2 y la arquitectura de depuración. Sin embargo, ARMv6-M tiene un conjunto de instrucciones más pequeño.</p>
+
+    <p>Tras el éxito del lanzamiento del procesador Cortex-M3, ARM decidió expandir aún más su gama de productos en aplicaciones de microcontroladores. El primer paso fue permitir a los usuarios implementar su procesador ARM en una FPGA (Field Programmable Gate Array) fácilmente, y el segundo paso fue abordar el procesador embebido de ultra bajo consumo. Para hacer esto, ARM tomó el conjunto de instrucciones Thumb de la arquitectura ARMv6 existente y desarrolló una nueva arquitectura basada en las características de excepción y depuración de la arquitectura ARMv7-M. Como resultado, se formó la arquitectura ARMv6-M, y los procesadores basados en esta arquitectura son el procesador Cortex-M0 (para microcontroladores y ASICs) y el procesador Cortex-M1 (para FPGA) (Figura 1.8).</p>
+
+    <div align="center">
+    <img src="CH1_h.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+
+
+    <p>El resultado de este desarrollo es una arquitectura de procesador que permite el desarrollo de procesadores muy pequeños y energéticamente eficientes. Al mismo tiempo, son muy fáciles de usar, al igual que el Cortex-M3 y el Cortex-M4.</p>
+
+    <p>Todos los procesadores Cortex-M soportan la tecnología Thumb-2 y soportan diferentes subconjuntos de la ISA (Instruction Set Architecture) Thumb. Antes de que la tecnología Thumb-2 estuviera disponible, la ISA Thumb era un conjunto de instrucciones solo de 16 bits. La tecnología Thumb-2 extendió la Arquitectura del Conjunto de Instrucciones (ISA) Thumb a un conjunto de instrucciones altamente eficiente y potente que ofrece beneficios significativos en términos de facilidad de uso, tamaño de código y rendimiento (Figura 1.9).</p>
+
+    <div align="center">
+    <img src="CH1_i.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+
+
+    <p>Con soporte para instrucciones de 16 y 32 bits en el conjunto de instrucciones Thumb-2, no es necesario cambiar el procesador entre el estado Thumb (instrucciones de 16 bits) y el estado ARM (instrucciones de 32 bits). Por ejemplo, en la familia de procesadores ARM7 o ARM9, es posible que necesites cambiar al estado ARM si deseas realizar cálculos complejos o un gran número de operaciones condicionales y se necesita un buen rendimiento, mientras que en los procesadores Cortex-M, puedes mezclar instrucciones de 32 bits con instrucciones de 16 bits sin cambiar de estado, obteniendo una alta densidad de código y un alto rendimiento sin complejidad adicional.</p>
+
+    <p>La tecnología Thumb-2 es una característica muy importante de ARMv7. En comparación con las instrucciones soportadas en los procesadores de la familia ARM7 (arquitectura ARMv4T), el conjunto de instrucciones del procesador Cortex-M3 y Cortex-M4 tiene un gran número de nuevas características. Por primera vez, una instrucción de división por hardware está disponible en un procesador ARM, y varias instrucciones de multiplicación también están disponibles en los procesadores Cortex-M3 y Cortex-M4 para mejorar el rendimiento de procesamiento de datos. Los procesadores Cortex-M3 y Cortex-M4 también soportan accesos a datos no alineados, una característica previamente disponible solo en procesadores de gama alta.</p>
+</section>
+<hr>
+
+<section id="capitulo1-5-4">
+    <h2>1.5.4 Nomenclatura del procesador</h2>
+    <p>Tradicionalmente, ARM utilizaba un esquema de numeración para nombrar los procesadores. En los primeros días (la década de 1990), también se utilizaban sufijos para indicar las características de los procesadores. Por ejemplo, con el procesador ARM7TDMI, la "T" indica soporte de instrucciones Thumb, la "D" indica depuración JTAG, la "M" indica multiplicador rápido y la "I" indica un módulo ICE embebido. Posteriormente, se decidió que estas características deberían convertirse en características estándar de los futuros procesadores ARM; por lo tanto, estos sufijos ya no se añaden a los nuevos nombres de la familia de procesadores. En su lugar, ARM creó un nuevo esquema para la numeración de procesadores para indicar variaciones en la interfaz de memoria, la caché y la memoria estrechamente acoplada (TCM).</p>
+
+    <p>Por ejemplo, a los procesadores ARM con caché y MMU se les da ahora el sufijo "26" o "36", mientras que a los procesadores con MPU se les da el sufijo "46" (por ejemplo, ARM946E-S). Además, se añaden otros sufijos para indicar tecnologías sintetizables<sup>9</sup> (S) y Jazelle (J). La siguiente lista (equivalente a la Tabla 1.5) presenta un resumen de los nombres de los procesadores.</p>
+
+    <p>Con ARMv7, ARM ha abandonado estos complejos esquemas de numeración que necesitaban ser decodificados, pasando a una nomenclatura consistente para familias de procesadores, con Cortex como la marca general. Además de ilustrar la compatibilidad entre procesadores, este sistema elimina la confusión entre la versión arquitectónica y el número de familia del procesador; por ejemplo, Cortex-M siempre se refiere a procesadores para aplicaciones de microcontroladores, y esto cubre tanto productos ARMv7-M como ARMv6-M.</p>
+
+    <h3>Tabla 1.5: Nomenclatura de los procesadores ARM clásicos; "(F)" significa unidad de punto flotante opcional</h3>
+    <ul>
+        <li><strong>ARM7TDMI</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv4T</li>
+                <li>Características de gestión de memoria: -</li>
+                <li>Otras características: -</li>
+            </ul>
+        </li>
+        <li><strong>ARM7TDMI-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv4T</li>
+                <li>Características de gestión de memoria: -</li>
+                <li>Otras características: -</li>
+            </ul>
+        </li>
+        <li><strong>ARM7EJ-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TEJ</li>
+                <li>Características de gestión de memoria: -</li>
+                <li>Otras características: DSP, Jazelle</li>
+            </ul>
+        </li>
+        <li><strong>ARM920T</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv4T</li>
+                <li>Características de gestión de memoria: MMU</li>
+                <li>Otras características: -</li>
+            </ul>
+        </li>
+        <li><strong>ARM922T</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv4T</li>
+                <li>Características de gestión de memoria: MMU</li>
+                <li>Otras características: -</li>
+            </ul>
+        </li>
+        <li><strong>ARM926EJ-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TEJ</li>
+                <li>Características de gestión de memoria: MMU</li>
+                <li>Otras características: DSP, Jazelle</li>
+            </ul>
+        </li>
+        <li><strong>ARM946E-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TE</li>
+                <li>Características de gestión de memoria: MPU</li>
+                <li>Otras características: DSP</li>
+            </ul>
+        </li>
+        <li><strong>ARM966E-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TE</li>
+                <li>Características de gestión de memoria: -</li>
+                <li>Otras características: DSP</li>
+            </ul>
+        </li>
+        <li><strong>ARM968E-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TE</li>
+                <li>Características de gestión de memoria: -</li>
+                <li>Otras características: DMA, DSP</li>
+            </ul>
+        </li>
+        <li><strong>ARM966HS</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TE</li>
+                <li>Características de gestión de memoria: MPU (opcional)</li>
+                <li>Otras características: DSP</li>
+            </ul>
+        </li>
+        <li><strong>ARM1020E</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TE</li>
+                <li>Características de gestión de memoria: MMU</li>
+                <li>Otras características: DSP</li>
+            </ul>
+        </li>
+        <li><strong>ARM1022E</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TE</li>
+                <li>Características de gestión de memoria: MMU</li>
+                <li>Otras características: DSP</li>
+            </ul>
+        </li>
+        <li><strong>ARM1026EJ-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv5TEJ</li>
+                <li>Características de gestión de memoria: MMU o MPU</li>
+                <li>Otras características: DSP, Jazelle</li>
+            </ul>
+        </li>
+        <li><strong>ARM1136J(F)-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv6</li>
+                <li>Características de gestión de memoria: MMU</li>
+                <li>Otras características: DSP, Jazelle</li>
+            </ul>
+        </li>
+        <li><strong>ARM1176JZ(F)-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv6Z</li>
+                <li>Características de gestión de memoria: MMU + TrustZone</li>
+                <li>Otras características: DSP, Jazelle</li>
+            </ul>
+        </li>
+        <li><strong>ARM11 MPCore</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv6K</li>
+                <li>Características de gestión de memoria: MMU + soporte de caché multiprocesador</li>
+                <li>Otras características: DSP, Jazelle</li>
+            </ul>
+        </li>
+        <li><strong>ARM1156T2(F)-S</strong>
+            <ul>
+                <li>Versión de arquitectura: ARMv6T2</li>
+                <li>Características de gestión de memoria: MPU</li>
+                <li>Otras características: DSP</li>
+            </ul>
+        </li>
+    </ul>
+    <p><sup>9</sup> Sintetizable (S) significa que el diseño del procesador se proporciona como código HDL (por ejemplo, Verilog) para ser sintetizado por los clientes, lo que permite la implementación del procesador en diseños ASIC o FPGA.</p>
+</section>
+<hr>
+
+<section id="capitulo1-5-5">
+    <h2>1.5.5 Sobre el ecosistema ARM</h2>
+    <p>Además de trabajar con proveedores de silicio, ARM también colabora estrecha y activamente con varias partes que desarrollan soluciones ARM o utilizan productos ARM. Por ejemplo, esto incluye a proveedores de suites de desarrollo de software, sistemas operativos embebidos y middleware, así como proveedores de servicios de diseño, distribuidores, proveedores de capacitación, investigadores académicos, etc. (Figura 1.10). Esta estrecha colaboración permite a estas partes ofrecer productos o servicios de alta calidad, y permite que más usuarios se beneficien del uso de la arquitectura ARM.</p>
+
+    <div align="center">
+    <img src="CH1_j.png" alt="Descripción de la imagen" width="500" height="400" align="center">
+  </div>
+
+
+    <p>El ecosistema ARM también permite un mejor intercambio de conocimientos, lo que ayuda a los desarrolladores de software a desarrollar sus aplicaciones más rápido y con mejor calidad. Por ejemplo, los usuarios de microcontroladores pueden obtener ayuda y asesoramiento experto fácilmente de varios foros públicos en Internet. Varios proveedores de microcontroladores, distribuidores y otros proveedores de servicios de capacitación también organizan cursos de formación regulares sobre microcontroladores ARM.</p>
+
+    <p>ARM también trabaja en estrecha colaboración con varios proyectos de código abierto para ayudar a la comunidad de código abierto a desarrollar software para plataformas ARM. Por ejemplo, la organización Linaro (<a href="http://www.linaro.org" target="_blank">http://www.linaro.org</a>) fue establecida por ARM como una organización de ingeniería sin fines de lucro para mejorar el software de código abierto como GCC, Linux y el soporte multimedia.</p>
+
+    <p>Las empresas que desarrollan productos ARM o utilizan tecnologías ARM pueden unirse al ecosistema convirtiéndose en miembros de la Comunidad Conectada de ARM (ARM Connected Community). La Comunidad Conectada de ARM es una red global de empresas alineadas para proporcionar una solución completa, desde el diseño hasta la fabricación y el uso final, para productos basados en la arquitectura ARM. ARM ofrece una variedad de recursos a los miembros de la Comunidad, incluidos programas promocionales y oportunidades de networking entre pares que permiten a una variedad de Socios de ARM unirse para proporcionar soluciones de cliente de extremo a extremo. Hoy en día, la Comunidad Conectada de ARM tiene más de 1000<sup>10</sup> miembros corporativos. Unirse a la Comunidad Conectada de ARM es fácil; los detalles están en el sitio web de ARM <a href="http://cc.arm.com" target="_blank">http://cc.arm.com</a>.</p>
+
+    <p>ARM también tiene un Programa Universitario que permite a organizaciones académicas como universidades acceder a tecnologías ARM como IP de procesadores, materiales de referencia, etc. Los detalles del Programa Universitario de ARM se pueden encontrar en el sitio web de ARM (<a href="http://www.arm.com/support/university/" target="_blank">http://www.arm.com/support/university/</a>).</p>
+    <p><sup>10</sup> Más de 1000 miembros corporativos en el tercer trimestre de 2012.</p>
+</section>
+<hr>
+
+
+
 
   
 
